@@ -1,2 +1,67 @@
-# non_target_boundary_attack_pytorch
-This is a Non-Target Boundary Attack project built with PyTorch, a continuation of my previous work in Keras/TensorFlow. It features a Streamlit-based GUI for interactive visualization, allowing users to observe in real-time how a minimally perturbed image causes a model to misclassify. The project includes customizable parameters and live metrics.
+# 非標的型境界攻撃GUI（PyTorch版）
+
+## 概要
+このプロジェクトは、画像分類器に対する**非標的型境界攻撃（Non-Target Boundary Attack）**を視覚化する対話型GUIツールです。  
+元のKeras/TensorFlow実装を**PyTorch**へ移植し、ユーザーはごくわずかな摂動（ノイズ）でどのように敵対的画像が生成され、分類が誤るかをリアルタイムで観察できます。
+
+---
+
+## Keras版との主な違い
+
+### 1. フレームワークの移行
+- 元：Keras / TensorFlow  
+- 現：PyTorch  
+→ PyTorchエコシステム（モデル、データローダ、最適化器等）との統合が容易に。
+
+### 2. 画像の正規化
+- **Keras（元）**: 画像から平均値を引く簡易的な正規化。  
+- **PyTorch（本版）**: 平均を引いた後、標準偏差で割る標準的な正規化を採用。
+
+この正規化の違いがピクセル値のスケールを変え、`get_diff` 関数で計算する **MSE（平均二乗誤差、実質的には平均L2ノルム）** の値に影響します。
+
+---
+
+## 攻撃効率に関する考察（事例）
+- 初期のPyTorch移植版では、標準正規化により `get_diff` の値が小さくなりました。  
+- アルゴリズムでは `get_diff` を基に各ステップの摂動量を決定しているため、結果として：
+  - **PyTorch標準正規化**：摂動が非常に小さくなり、攻撃は慎重かつ微細に進行。決定境界をより効率的に探索できる場合あり。  
+  - **Keras方式（修正後）**：摂動が大きく、攻撃の進行は速く見えるが効率差が生じることがある。
+
+→ データ前処理（正規化）の違いが、攻撃アルゴリズムの挙動そのものに大きく影響することを示す好例です。
+
+---
+
+## 主な機能
+- **対話型インターフェース**：画像アップロード、パラメーター（ステップ数、初期画像など）を簡単設定。  
+- **リアルタイム可視化**：元画像・敵対的画像・ミドルステップを並べて視覚化。  
+- **カスタマイズ可能な初期化**：ノイズ画像、単色画像、ランダム初期化など複数オプション。  
+- **ライブメトリクス**：敵対的画像と元画像のL2ノルム（MSE）をリアルタイム表示。  
+- **ダウンロード機能**：任意のステップで生成した敵対的画像を保存可能。
+
+---
+
+## 技術スタック
+- **バックエンド**: Python  
+- **GUIフレームワーク**: Streamlit  
+- **深層学習**: PyTorch（torch / torchvision）  
+- **画像処理**: Pillow（PIL）
+
+---
+
+## 使い方（例）
+Bashでの準備と起動例：
+
+```bash
+pip install streamlit numpy Pillow torch torchvision
+streamlit run app.py
+```
+
+---
+
+## 実装メモ（注意点）
+- `get_diff` の定義（正規化前/後どの空間で計算するか）を統一すると比較が容易になります。  
+- データ正規化（mean/std）の扱いを設定オプションにすることで、Keras風／PyTorch風を切り替えられると検証に便利です。  
+- 可視化では「正規化済み画像」と「表示用に逆正規化した画像」を明示的に分けると混乱が減ります。
+
+---
+
